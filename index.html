@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desk Buddy Remote</title>
+  <style>
+    :root {
+      --bg: #17243b;
+      --panel: #1f3150;
+      --card: #2a4169;
+      --accent: #4da3ff;
+      --danger: #9b2c3d;
+      --ok: #38d399;
+      --warn: #f5b942;
+      --text: #ffffff;
+      --muted: #b8c7e0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 18px;
+    }
+    .app {
+      width: min(100%, 450px);
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .bd-badge {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.09);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .ble-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.24);
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+    .ble-state {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #7c8ca8;
+      flex: 0 0 auto;
+    }
+    .dot.connecting { background: var(--warn); }
+    .dot.connected { background: var(--ok); }
+    #bleName {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .ble-actions {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    button {
+      border: 0;
+      border-radius: 11px;
+      padding: 11px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .connect {
+      background: var(--accent);
+      color: #0b1320;
+      font-weight: 700;
+    }
+    .small-btn { padding: 7px 10px; font-size: 0.82rem; }
+    .section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .text-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #101a2c;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .preset {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .off { background: var(--danger); }
+    .ghost { background: rgba(255, 255, 255, 0.12); }
+    .muted-on { background: #6b3b24; }
+    .result-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(16, 26, 44, 0.75);
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      font-size: 0.86rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-row">
+      <h1>Desk Buddy</h1>
+      <span class="bd-badge">V1 B-day: Dec 28, 2026</span>
+    </div>
+
+    <div class="ble-bar">
+      <div class="ble-state">
+        <span id="bleDot" class="dot"></span>
+        <span id="bleName">Disconnected</span>
+      </div>
+      <div class="ble-actions">
+        <button id="connectBtn" class="connect small-btn" type="button">Connect</button>
+        <button id="disconnectBtn" class="ghost small-btn" type="button" disabled>Disconnect</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row">
+        <span>Custom OLED Text</span>
+        <span id="charCount">0 / 28</span>
+      </div>
+      <div class="text-row">
+        <input id="customText" type="text" maxlength="28" placeholder="Type message for OLED..." />
+        <button id="sendTextBtn" type="button">Send</button>
+      </div>
+      <div class="presets">
+        <button class="preset" type="button" data-preset="">Clear Text</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row">
+        <span>Magic 8-Ball (d20)</span>
+        <span>10+ / 5~ / 5-</span>
+      </div>
+      <button id="decisionBtn" class="ghost" style="width:100%" type="button">Ask Decision</button>
+      <div class="result-box">
+        <span>Answer:</span>
+        <strong id="decisionOut">-</strong>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row">
+        <span>Mini-Game (OLED)</span>
+        <span>Quick round</span>
+      </div>
+      <button id="rpsBtn" class="game-btn" style="width:100%" type="button">RPS</button>
+      <div class="result-box">
+        <span>Game:</span>
+        <strong id="gameOut">Idle</strong>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row">
+        <span>Moods, Audio & Power</span>
+        <span id="audioLabel">Audio: ON</span>
+      </div>
+      <div class="grid">
+        <button data-cmd="PET">Pet (Hearts)</button>
+        <button data-cmd="EXCITED">Excited</button>
+        <button data-cmd="HAPPY">Happy</button>
+        <button data-cmd="CURIOUS">Curious</button>
+        <button data-cmd="SHY">Shy</button>
+        <button data-cmd="CONFUSED">Confused</button>
+        <button data-cmd="SAD">Sad</button>
+        <button data-cmd="ANGRY">Angry</button>
+        <button class="ghost" data-cmd="BLINK">Blink</button>
+        <button class="ghost" data-cmd="MOOD+">Mood +1</button>
+        <button id="muteBtn" class="ghost" type="button">Mute Buzzer</button>
+        <button data-cmd="WAKE">Wake</button>
+        <button class="ghost" data-cmd="SLEEP">Sleep</button>
+        <button class="off" data-cmd="POWEROFF">Power Off</button>
+      </div>
+    </div>
+
+    <div id="status">BLE Status: Disconnected</div>
+
+    <div class="footer">
+      <span>Created by Jazzy</span>
+      <span id="ageLabel">Day 0</span>
+    </div>
+  </div>
+
+  <script>
+    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const EIGHT_BALL_ANSWERS = [
+      // Positive (10)
+      { ui: "It is certain", oled: "IT IS CERTAIN", mood: "HAPPY" },
+      { ui: "It is decidedly so", oled: "DECIDEDLY SO", mood: "HAPPY" },
+      { ui: "Without a doubt", oled: "NO DOUBT", mood: "EXCITED" },
+      { ui: "Yes definitely", oled: "YES DEFINITELY", mood: "EXCITED" },
+      { ui: "You may rely on it", oled: "RELY ON IT", mood: "HAPPY" },
+      { ui: "As I see it, yes", oled: "I SEE YES", mood: "HAPPY" },
+      { ui: "Most likely", oled: "MOST LIKELY", mood: "CURIOUS" },
+      { ui: "Outlook good", oled: "OUTLOOK GOOD", mood: "HAPPY" },
+      { ui: "Yes", oled: "YES", mood: "EXCITED" },
+      { ui: "Signs point to yes", oled: "SIGNS SAY YES", mood: "HAPPY" },
+
+      // Neutral (5)
+      { ui: "Reply hazy, try again", oled: "HAZY, TRY AGAIN", mood: "CONFUSED" },
+      { ui: "Ask again later", oled: "ASK LATER", mood: "CONFUSED" },
+      { ui: "Better not tell you now", oled: "NOT TELLING", mood: "SHY" },
+      { ui: "Cannot predict now", oled: "CANT PREDICT", mood: "CONFUSED" },
+      { ui: "Concentrate and ask again", oled: "FOCUS & ASK", mood: "CURIOUS" },
+
+      // Negative (5)
+      { ui: "Don't count on it", oled: "DONT COUNT ON IT", mood: "SAD" },
+      { ui: "My reply is no", oled: "REPLY IS NO", mood: "SAD" },
+      { ui: "My sources say no", oled: "SOURCES SAY NO", mood: "ANGRY" },
+      { ui: "Outlook not so good", oled: "OUTLOOK LOW", mood: "SAD" },
+      { ui: "Very doubtful", oled: "VERY DOUBTFUL", mood: "ANGRY" }
+    ];
+
+    let device = null;
+    let rxChar = null;
+    let muted = false;
+    let sendQueue = Promise.resolve();
+
+    const statusEl = document.getElementById("status");
+    const bleDot = document.getElementById("bleDot");
+    const bleName = document.getElementById("bleName");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const audioLabel = document.getElementById("audioLabel");
+    const customInput = document.getElementById("customText");
+    const charCountEl = document.getElementById("charCount");
+    const ageLabelEl = document.getElementById("ageLabel");
+    const decisionOut = document.getElementById("decisionOut");
+    const gameOut = document.getElementById("gameOut");
+
+    function setBleUI(state, label) {
+      bleDot.className = "dot" + (state ? " " + state : "");
+      bleName.textContent = label;
+      disconnectBtn.disabled = state !== "connected";
+      connectBtn.disabled = state === "connecting";
+    }
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function updateBirthdayAge() {
+      const bday = new Date(2026, 11, 28); // Dec 28, 2026
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((today - bday) / 86400000);
+
+      if (diffDays < 0) ageLabelEl.textContent = `B-day in ${Math.abs(diffDays)}d`;
+      else if (diffDays === 0) ageLabelEl.textContent = "Birthday today!";
+      else ageLabelEl.textContent = `Age: ${diffDays}d`;
+    }
+    updateBirthdayAge();
+
+    customInput.addEventListener("input", () => {
+      charCountEl.textContent = `${customInput.value.length} / 28`;
+    });
+
+    function enqueuePacket(payload) {
+      sendQueue = sendQueue.then(async () => {
+        if (!rxChar) {
+          setStatus("BLE Status: Not connected.");
+          return;
+        }
+        const bytes = new TextEncoder().encode(payload);
+        const chunkSize = 20;
+        try {
+          for (let i = 0; i < bytes.length; i += chunkSize) {
+            const chunk = bytes.slice(i, i + chunkSize);
+            if (rxChar.writeValueWithoutResponse) {
+              await rxChar.writeValueWithoutResponse(chunk);
+            } else {
+              await rxChar.writeValue(chunk);
+            }
+          }
+          setStatus(`BLE Status: Connected | Sent ${payload}`);
+        } catch (err) {
+          setStatus(`BLE Send Error: ${err.message}`);
+        }
+      });
+      return sendQueue;
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        setBleUI("", "Unsupported");
+        setStatus("BLE Status: Web Bluetooth is not supported in this browser.");
+        return;
+      }
+      try {
+        setBleUI("connecting", "Scanning...");
+        setStatus("BLE Status: Scanning for DeskBuddy-V1...");
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "DeskBuddy-V1" }],
+          optionalServices: [SERVICE_UUID]
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          rxChar = null;
+          setBleUI("", "Disconnected");
+          setStatus("BLE Status: Disconnected.");
+        });
+        setBleUI("connecting", "Connecting...");
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        rxChar = await service.getCharacteristic(RX_CHAR_UUID);
+        const name = device.name || "DeskBuddy-V1";
+        setBleUI("connected", name);
+        setStatus(`BLE Status: Connected to ${name}.`);
+      } catch (err) {
+        rxChar = null;
+        setBleUI("", "Disconnected");
+        setStatus(`BLE Status: Connect failed (${err.message}).`);
+      }
+    });
+
+    disconnectBtn.addEventListener("click", () => {
+      if (device && device.gatt && device.gatt.connected) {
+        device.gatt.disconnect();
+      }
+      rxChar = null;
+      setBleUI("", "Disconnected");
+      setStatus("BLE Status: Disconnected by user.");
+    });
+
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "Unmute Buzzer" : "Mute Buzzer";
+      muteBtn.classList.toggle("muted-on", muted);
+      audioLabel.textContent = muted ? "Audio: MUTED" : "Audio: ON";
+      enqueuePacket(muted ? "SOUND_OFF" : "SOUND_ON");
+    });
+
+    document.getElementById("sendTextBtn").addEventListener("click", () => {
+      const cleaned = customInput.value.replace(/[^\x20-\x7E]/g, "").trim();
+      enqueuePacket(`TEXT:${cleaned}`);
+    });
+
+    customInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("sendTextBtn").click();
+    });
+
+    document.querySelectorAll(".preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.preset;
+        customInput.value = val;
+        charCountEl.textContent = `${val.length} / 28`;
+        enqueuePacket(`TEXT:${val}`);
+      });
+    });
+
+    document.getElementById("decisionBtn").addEventListener("click", () => {
+      const pick = EIGHT_BALL_ANSWERS[Math.floor(Math.random() * EIGHT_BALL_ANSWERS.length)];
+      decisionOut.textContent = pick.ui;
+      enqueuePacket(`TEXT:${pick.oled}`);
+      enqueuePacket(pick.mood);
+    });
+
+    document.getElementById("rpsBtn").addEventListener("click", () => {
+      const picks = ["ROCK", "PAPER", "SCISSORS"];
+      const pick = picks[Math.floor(Math.random() * picks.length)];
+      gameOut.textContent = `RPS: ${pick}`;
+      enqueuePacket(`TEXT:RPS: ${pick}`);
+      enqueuePacket("EXCITED");
+    });
+
+    document.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        enqueuePacket(btn.dataset.cmd);
+      });
+    });
+  </script>
+</body>
+</html>
